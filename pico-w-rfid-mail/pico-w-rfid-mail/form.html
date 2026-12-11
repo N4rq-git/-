@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>学生証受付</title>
+  <style>
+    body { margin: 0; background: #f4f6f8; color: #17253c; font: 1rem/1.55 system-ui, sans-serif; }
+    main { max-width: 36rem; padding: clamp(1.25rem, 4vw, 2.5rem); margin: 5vh auto; }
+    h1 { margin: 0 0 1rem; }
+    #status { margin: 0 0 1rem; padding: .875rem 1rem; border-radius: .5rem; background: #e7edf5; }
+    #status[data-state="sent"] { background: #d7efe2; color: #113a25; }
+    #status[data-state="error"], #status[data-state="unknown"] { background: #f9e6e2; color: #701f19; }
+    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
+    label { display: grid; gap: .375rem; }
+    input { width: 100%; box-sizing: border-box; padding: .75rem; border: 1px solid #9daabc; border-radius: .5rem; font: inherit; color: inherit; background: white; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>学生証受付</h1>
+    <p id="status" role="status">学生証をかざしてください。</p>
+    <div class="fields" role="group" aria-label="読み取った学生情報">
+      <label>読取日時（日本時間） <input id="timestamp" readonly placeholder="—"></label>
+      <label>学科 <input id="department" readonly placeholder="—"></label>
+      <label>学籍番号 <input id="student_id" readonly placeholder="—"></label>
+      <label>氏名 <input id="name" readonly placeholder="—"></label>
+    </div>
+  </main>
+  <script>
+    const statusText = document.querySelector('#status');
+    const fields = document.querySelectorAll('.fields input');
+
+    async function refresh() {
+      try {
+        const response = await fetch('/state', { cache: 'no-store' });
+        if (!response.ok) throw new Error('state');
+        const state = await response.json();
+        statusText.textContent = state.message;
+        statusText.dataset.state = state.status;
+        for (const field of fields) field.value = state.record?.[field.id] ?? '';
+      } catch {
+        statusText.textContent = 'PCの受付プログラムに接続できません。';
+        statusText.dataset.state = 'error';
+        for (const field of fields) field.value = '';
+      } finally {
+        setTimeout(refresh, 400);
+      }
+    }
+
+    refresh();
+  </script>
+</body>
+</html>
